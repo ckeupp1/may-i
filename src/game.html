@@ -1,0 +1,945 @@
+<title>May I</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a one-screen phone app shell. Header, opponents, table (scrolls if it overflows), your hand, then the action bar, stacked to fill the screen with nothing else scrolling. Deliberately one dark felt theme. */
+:root {
+  --felt: #1f4b3e;
+  --felt-deep: #153a30;
+  --rail: #0d2620;
+  --brass: #e3b95f;
+  --ivory: #fbf6ea;
+  --card-ink: #1d1c22;
+  --card-red: #c23a2b;
+  --text: #eef4ef;
+  --muted: #a6c3b6;
+  --display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* seven cards per row on a phone, capped on bigger screens */
+  --cw: clamp(40px, calc((100vw - 32px - 36px) / 7), 62px);
+  --ch: calc(var(--cw) * 1.42);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex; flex-direction: column;
+  overflow: hidden; overscroll-behavior: none;
+  background: radial-gradient(ellipse 120% 80% at 50% 30%, var(--felt) 0%, var(--felt-deep) 70%, var(--rail) 100%), var(--felt-deep);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 14px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+.wrap {
+  flex: 1; min-height: 0; width: 100%; max-width: 760px; margin: 0 auto; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: 10px;
+  padding-top: 8px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+header.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+.contract { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.eyebrow { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.contract b { font-family: var(--display); font-size: 19px; font-weight: 800; line-height: 1.1; }
+.contract b span { color: var(--brass); }
+
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.btn {
+  font-family: var(--body); font-weight: 600; font-size: 15px;
+  border-radius: 10px; padding: 10px 14px; min-height: 44px;
+  border: 1.5px solid rgba(227,185,95,.55); background: rgba(13,38,32,.5); color: var(--text);
+}
+.btn.primary { background: var(--brass); color: var(--rail); border-color: var(--brass); }
+.btn:disabled { opacity: .35; cursor: not-allowed; }
+.btn.small { padding: 6px 12px; font-size: 14px; min-height: 38px; }
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { border-color: var(--brass); }
+  .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+}
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+
+.opps { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; flex: none; }
+.opp {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  padding: 7px 9px; border-radius: 10px;
+  background: rgba(13,38,32,.55); border: 1.5px solid transparent;
+}
+.opp.turn { border-color: var(--brass); box-shadow: 0 0 0 3px rgba(227,185,95,.15); }
+.opp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.opp-name { font-family: var(--display); font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opp-score { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.opp-meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; font-size: 12px; color: var(--muted); }
+.mini-back { width: 11px; height: 16px; border-radius: 2px; border: 1px solid var(--ivory); background: repeating-linear-gradient(45deg, #a5462f 0 2px, #7c2f20 2px 4px); }
+.count { font-variant-numeric: tabular-nums; color: var(--text); font-weight: 600; font-size: 13px; }
+.pill { font-size: 10.5px; font-weight: 600; letter-spacing: .03em; padding: 1px 6px; border-radius: 99px; border: 1px solid rgba(166,195,182,.4); white-space: nowrap; }
+.pill.down { background: var(--brass); color: var(--rail); border-color: var(--brass); }
+.pill.go { border-color: var(--brass); color: var(--brass); }
+
+.table {
+  flex: 1 1 auto; min-height: 96px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start;
+  padding: 10px; border-radius: 14px;
+  background: rgba(13,38,32,.32); border: 1px solid rgba(227,185,95,.18);
+}
+.piles { display: flex; gap: 10px; position: sticky; top: 0; }
+.pile { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 0; }
+.pile .eyebrow { font-size: 9.5px; }
+.pile.live .card, .pile.live .back { box-shadow: 0 0 0 3px var(--brass), 0 0 22px rgba(227,185,95,.5); }
+.pile:disabled { cursor: default; }
+.back {
+  width: var(--cw); height: var(--ch); border-radius: 7px; display: grid; place-items: center;
+  border: 3px solid var(--ivory);
+  background: repeating-linear-gradient(45deg, #a5462f 0 4px, #7c2f20 4px 8px);
+  color: var(--ivory); font-family: var(--display); font-weight: 800; font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px #000;
+}
+.empty-slot { width: var(--cw); height: var(--ch); border-radius: 7px; border: 2px dashed rgba(166,195,182,.35); }
+
+.melds { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.meld-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.meld-owner { font-size: 11px; color: var(--muted); width: 100%; letter-spacing: .06em; text-transform: uppercase; }
+.meld {
+  display: flex; padding: 4px 6px 4px 16px; border-radius: 8px;
+  background: rgba(13,38,32,.6); border: 1.5px solid transparent;
+}
+.meld.target { border-color: var(--brass); cursor: pointer; }
+.meld .card { --cw: 28px; --ch: 40px; margin-left: -10px; font-size: 11px; }
+.meld .card .pip, .meld .card .tag { display: none; }
+.no-melds { color: var(--muted); font-size: 13px; margin: 0; line-height: 1.4; }
+
+.card {
+  position: relative; flex: none;
+  width: var(--cw); height: var(--ch); border-radius: 7px;
+  background: var(--ivory); color: var(--card-ink);
+  border: 1px solid rgba(0,0,0,.25);
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+  font-family: var(--display); font-weight: 800; font-size: calc(var(--cw) * .3); line-height: 1;
+  padding: 0;
+  -webkit-touch-callout: none;
+}
+.card.red { color: var(--card-red); }
+.card .corner { position: absolute; top: 4px; left: 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.card .corner small { font-size: .85em; }
+.card .pip { position: absolute; right: 4px; bottom: 3px; font-size: calc(var(--cw) * .44); opacity: .9; }
+.card.wild { background: linear-gradient(160deg, var(--ivory) 50%, #f3d993); box-shadow: inset 0 0 0 2px var(--brass), 0 1px 3px rgba(0,0,0,.35); }
+.card.wild .tag { position: absolute; right: 3px; top: 4px; font-family: var(--body); font-size: 8px; font-weight: 600; letter-spacing: .06em; color: #8a6418; writing-mode: vertical-rl; }
+
+.mine { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.status { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.status p { margin: 0; font-size: 14px; line-height: 1.35; min-width: 0; }
+.status p b { color: var(--brass); }
+.mine-meta { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.staged { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.staged .meld { padding-right: 2px; align-items: center; }
+.staged .x { background: none; border: 0; color: var(--muted); font-size: 20px; padding: 0 8px; line-height: 1; min-height: 36px; }
+.staged-label { font-size: 11px; color: var(--muted); width: 100%; letter-spacing: .06em; text-transform: uppercase; }
+.hand { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0 2px; min-height: calc(var(--ch) + 14px); }
+.hand .card { cursor: grab; transition: transform .12s ease; touch-action: none; -webkit-user-select: none; user-select: none; }
+.hand .card.drag-src { opacity: .3; }
+.hand .card.sel { transform: translateY(-10px); box-shadow: 0 0 0 3px var(--brass), 0 6px 14px rgba(0,0,0,.4); }
+.hand .card.new::after { content: "NEW"; position: absolute; left: 50%; top: -9px; transform: translateX(-50%); font-family: var(--body); font-size: 8.5px; font-weight: 600; letter-spacing: .08em; background: var(--brass); color: var(--rail); padding: 1px 4px; border-radius: 4px; }
+@media (hover: hover) { .hand .card:not(.sel):hover { transform: translateY(-3px); } }
+.drag-ghost { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; display: flex; filter: drop-shadow(0 10px 18px rgba(0,0,0,.5)); }
+.drag-ghost .card + .card { margin-left: calc(var(--cw) * -0.55); }
+body.dragging, body.dragging * { cursor: grabbing !important; }
+.meld.drop-ok { outline: 2px dashed var(--brass); outline-offset: 3px; }
+.meld.drop-hover { outline-style: solid; background: rgba(227,185,95,.25); }
+.log { margin: 0; padding: 0; list-style: none; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.actions {
+  flex: none;
+  background: rgba(13,38,32,.94); border-top: 1px solid rgba(227,185,95,.3);
+  padding-top: 10px; padding-bottom: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.actions-inner { max-width: 760px; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; align-items: center; }
+.actions-inner .btn { padding-inline: 6px; white-space: nowrap; }
+@media (max-width: 360px) { .actions-inner .btn { font-size: 13.5px; } .opp-meta .pill { font-size: 9.5px; } }
+@media (max-height: 700px) { .wrap { gap: 7px; } .table { min-height: 80px; } .hand { padding-top: 10px; } }
+.actions.asking { border-top: 2px solid var(--brass); background: rgba(21,58,48,.97); box-shadow: 0 -8px 30px rgba(0,0,0,.45); }
+.actions.asking .actions-inner { display: block; }
+.may-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.may-bar .card { --cw: 40px; --ch: 56px; }
+.may-bar .may-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.35; }
+.may-bar .may-text b { font-family: var(--display); font-size: 18px; color: var(--brass); }
+.may-bar .may-text span { color: var(--muted); font-size: 13px; }
+.may-bar .may-btns { display: flex; gap: 8px; width: 100%; }
+.may-bar .may-btns .btn { flex: 1; }
+
+.overlay {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow-y: auto;
+  background: rgba(8,24,20,.78);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(env(safe-area-inset-top, 0px) + 20px) calc(env(safe-area-inset-bottom, 0px) + 20px);
+}
+.panel {
+  width: 100%; max-width: 30rem; display: flex; flex-direction: column; gap: 16px;
+  background: var(--felt-deep); border: 1.5px solid rgba(227,185,95,.45); border-radius: 18px; padding: 22px 20px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+.panel h1 { font-family: var(--display); font-weight: 800; font-size: clamp(56px, 18vw, 80px); line-height: .9; margin: 0; letter-spacing: -.02em; }
+.panel h1 span { color: var(--brass); }
+.panel h2 { font-family: var(--display); font-weight: 800; font-size: 28px; margin: 0; line-height: 1.1; text-wrap: balance; }
+.panel p { margin: 0; line-height: 1.5; color: var(--muted); }
+.panel p.lead { color: var(--text); font-size: 15px; }
+.seg { display: flex; gap: 8px; }
+.seg button { flex: 1; }
+.seg button[aria-pressed="true"] { background: var(--brass); color: var(--rail); border-color: var(--brass); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.stack .btn { width: 100%; }
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid rgba(166,195,182,.18); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
+.rules-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; line-height: 1.45; color: var(--text); }
+.rules-list b { color: var(--brass); }
+.contracts { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; }
+.contracts span:nth-child(odd) { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 30;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  width: max-content; max-width: min(calc(100vw - 32px), 28rem);
+  background: var(--ivory); color: var(--card-ink); font-weight: 500; line-height: 1.4;
+  padding: 10px 14px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.4);
+}
+@media (prefers-reduced-motion: reduce) { .hand .card { transition: none; } }
+</style>
+
+<div class="wrap" id="app"></div>
+<div class="actions" id="actions" hidden><div class="actions-inner" id="actionsInner"></div></div>
+<div class="overlay" id="overlay" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+  const AUTO = !!window.__MAYI_AUTO;
+  const wait = ms => new Promise(r => setTimeout(r, AUTO ? 0 : ms));
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  // ---------- rules data ----------
+  const SUITS = ['♠', '♥', '♦', '♣'];
+  const CONTRACTS = [
+    { sets: 2, runs: 0 }, { sets: 1, runs: 1 }, { sets: 0, runs: 2 }, { sets: 3, runs: 0 },
+    { sets: 2, runs: 1 }, { sets: 1, runs: 2 }, { sets: 0, runs: 3 }
+  ];
+  const ROUNDS = CONTRACTS.length;
+  const HAND_SIZE = 11, MAYS = 3;
+  const AI_NAMES = ['Rosa', 'Dev', 'Miles'];
+  const SAVE_KEY = 'mayi-save-v2', PREF_KEY = 'mayi-prefs-v1';
+
+  const isWild = c => c.r === 1 && (c.s === 1 || c.s === 2); // red aces are wild
+  const rankLabel = r => ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[r] || String(r));
+  const cardName = c => rankLabel(c.r) + SUITS[c.s] + (isWild(c) ? ' (wild)' : '');
+  const points = c => isWild(c) ? 20 : c.r === 1 ? 15 : c.r >= 10 ? 10 : c.r;
+  const handPoints = h => h.reduce((s, c) => s + points(c), 0);
+  function contractText(c, long) {
+    const parts = [];
+    if (c.sets) parts.push(c.sets === 1 ? (long ? '1 set of 3' : '1 set') : `${c.sets} sets${long ? ' of 3' : ''}`);
+    if (c.runs) parts.push(c.runs === 1 ? (long ? '1 run of 4' : '1 run') : `${c.runs} runs${long ? ' of 4' : ''}`);
+    return parts.join(' + ');
+  }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  // ---------- meld logic ----------
+  function validSet(cards) {
+    if (cards.length < 3) return false;
+    const nat = cards.filter(c => !isWild(c)), w = cards.length - nat.length;
+    if (nat.length < 2 || w > nat.length) return false;
+    return nat.every(c => c.r === nat[0].r);
+  }
+  // Returns the run in table order (jokers placed in gaps / at the ends), or null.
+  function arrangeRun(cards) {
+    if (cards.length < 4) return null;
+    const nat = cards.filter(c => !isWild(c)), w = cards.filter(isWild);
+    if (nat.length < 2 || w.length > nat.length) return null;
+    if (nat.some(c => c.s !== nat[0].s)) return null;
+    for (const hi of [false, true]) {
+      const val = c => (c.r === 1 && hi ? 14 : c.r);
+      const rs = nat.map(val).sort((a, b) => a - b);
+      if (rs.some((v, i) => i && v === rs[i - 1])) continue;
+      const minB = hi ? 2 : 1, maxB = hi ? 14 : 13;
+      const lo = rs[0], top = rs[rs.length - 1];
+      if (lo < minB || top > maxB) continue;
+      const gaps = (top - lo + 1) - rs.length;
+      if (gaps > w.length) continue;
+      let extra = w.length - gaps, start = lo, end = top;
+      while (extra > 0 && end < maxB) { end++; extra--; }
+      while (extra > 0 && start > minB) { start--; extra--; }
+      if (extra > 0) continue;
+      const byR = {}; nat.forEach(c => byR[val(c)] = c);
+      const pool = w.slice(), order = [];
+      for (let r = start; r <= end; r++) order.push(byR[r] || pool.pop());
+      return order;
+    }
+    return null;
+  }
+  const sortSet = cards => [...cards.filter(c => !isWild(c)).sort((a, b) => a.s - b.s), ...cards.filter(isWild)];
+  function meldType(cards) { return validSet(cards) ? 'set' : arrangeRun(cards) ? 'run' : null; }
+  function canAdd(meld, add) {
+    const all = [...meld.cards, ...add];
+    return meld.type === 'set' ? validSet(all) : !!arrangeRun(all);
+  }
+  function contractMatches(groups, c) {
+    let s = 0, r = 0;
+    for (const g of groups) { const t = meldType(g); if (!t) return false; t === 'set' ? s++ : r++; }
+    return s === c.sets && r === c.runs;
+  }
+
+  // Candidate melds of one type from a set of cards (used by the computer players).
+  function candidates(cards, type) {
+    const jok = cards.filter(isWild), nat = cards.filter(c => !isWild(c)), out = [];
+    if (type === 'set') {
+      const by = {};
+      nat.forEach(c => (by[c.r] = by[c.r] || []).push(c));
+      for (const r in by) {
+        const g = by[r];
+        if (g.length >= 3) {
+          out.push(g.slice());
+          if (g.length > 3) out.push(g.slice(0, 3));
+          if (jok.length) out.push([...g, jok[0]]);
+        } else if (g.length === 2 && jok.length) {
+          out.push([...g, jok[0]]);
+          if (jok.length > 1) out.push([...g, jok[0], jok[1]]);
+        }
+      }
+    } else {
+      for (let s = 0; s < 4; s++) {
+        const map = {};
+        nat.filter(c => c.s === s).forEach(c => { if (!map[c.r]) map[c.r] = c; });
+        if (map[1]) map[14] = map[1];
+        for (let a = 1; a <= 13; a++) {
+          if (!map[a]) continue;
+          for (let b = a + 1; b <= 14 && b - a < 13; b++) {
+            if (!map[b]) continue;
+            const present = [];
+            for (let r = a; r <= b; r++) if (map[r]) present.push(map[r]);
+            const L = b - a + 1;
+            const need = (L - present.length) + Math.max(0, 4 - L);
+            if (need > jok.length) continue;
+            const cand = [...present, ...jok.slice(0, need)];
+            if (arrangeRun(cand)) {
+              out.push(cand);
+              if (jok.length > need) { const c2 = [...present, ...jok.slice(0, need + 1)]; if (arrangeRun(c2)) out.push(c2); }
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+  function findContract(hand, c, needAll) {
+    const reqs = [...Array(c.runs).fill('run'), ...Array(c.sets).fill('set')];
+    let best = null, bestUsed = -1, nodes = 0;
+    (function rec(i, remaining, chosen) {
+      if (++nodes > 25000) return;
+      if (i === reqs.length) {
+        if (needAll && remaining.length) return;
+        const used = hand.length - remaining.length;
+        if (used > bestUsed) { bestUsed = used; best = chosen.slice(); }
+        return;
+      }
+      for (const cand of candidates(remaining, reqs[i])) {
+        const ids = new Set(cand.map(x => x.id));
+        rec(i + 1, remaining.filter(x => !ids.has(x.id)), [...chosen, cand]);
+        if (nodes > 25000) return;
+      }
+    })(0, hand, []);
+    return best;
+  }
+
+  // ---------- computer player heuristics ----------
+  function usefulness(card, others, c) {
+    if (isWild(card)) return 100;
+    let u = 0;
+    if (c.sets) u += others.filter(o => !isWild(o) && o.r === card.r).length * 3;
+    if (c.runs) {
+      const near = new Set();
+      for (const o of others) {
+        if (isWild(o) || o.s !== card.s || o.r === card.r) continue;
+        const va = card.r === 1 ? [1, 14] : [card.r], vb = o.r === 1 ? [1, 14] : [o.r];
+        let d = 99; va.forEach(x => vb.forEach(y => d = Math.min(d, Math.abs(x - y))));
+        if (d <= 3) near.add(o.r);
+      }
+      u += near.size * 2;
+    }
+    return u;
+  }
+  const threshold = c => (c.sets ? 3 : 4);
+  function aiWantsDiscard(p, card) {
+    const c = contract();
+    if (isWild(card)) return true;
+    if (p.down) return !isFinal() && G.melds.some(m => canAdd(m, [card]));
+    if (!findContract(p.hand, c, isFinal()) && findContract([...p.hand, card], c, false)) return true;
+    return usefulness(card, p.hand, c) >= threshold(contract());
+  }
+  function aiWantsMay(p, card) {
+    if (p.down || p.mays <= 0 || p.hand.length > 14) return false;
+    return isWild(card) || usefulness(card, p.hand, contract()) >= threshold(contract()) + 2;
+  }
+  function aiChooseDiscard(p, avoidId) {
+    const c = contract();
+    let pool = p.hand.filter(x => !isWild(x));
+    if (!pool.length) pool = p.hand.slice();
+    if (pool.length > 1 && avoidId != null) pool = pool.filter(x => x.id !== avoidId) .length ? pool.filter(x => x.id !== avoidId) : pool;
+    if (p.down) {
+      const dead = pool.filter(x => !G.melds.some(m => canAdd(m, [x])));
+      const arr = dead.length ? dead : pool;
+      return arr.reduce((a, b) => (points(b) > points(a) ? b : a));
+    }
+    let best = null, bu = Infinity;
+    for (const x of pool) {
+      const u = usefulness(x, p.hand.filter(o => o !== x), c);
+      if (u < bu || (u === bu && points(x) > points(best))) { best = x; bu = u; }
+    }
+    return best;
+  }
+  function aiMeld(p) {
+    const c = contract();
+    if (!p.down) {
+      const sol = findContract(p.hand, c, isFinal());
+      if (sol && (!isFinal() || sol.flat().length === p.hand.length)) {
+        placeMelds(p, sol);
+        log(`${p.name} laid down ${contractText(c)}.`);
+      }
+    }
+    if (p.down && !isFinal()) {
+      let played = 0, changed = true;
+      while (changed && p.hand.length) {
+        changed = false;
+        const order = [...p.hand].sort((a, b) => isWild(a) - isWild(b));
+        for (const card of order) {
+          const m = G.melds.find(m => canAdd(m, [card]));
+          if (m) { addToMeldCards(m, [card]); p.hand.splice(p.hand.indexOf(card), 1); played++; changed = true; break; }
+        }
+      }
+      if (played) log(`${p.name} played ${played} card${played > 1 ? 's' : ''} onto the table.`);
+    }
+  }
+
+  // ---------- game state ----------
+  let G = null;
+  const ui = { sel: new Set(), staged: [], sort: 'rank', busy: false, justDrew: null, opps: 3 };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} }
+  };
+  const prefs = store.get(PREF_KEY, {});
+  if (prefs.sort) ui.sort = prefs.sort;
+  if (prefs.opps) ui.opps = prefs.opps;
+  const save = () => { if (G && !AUTO) { G.staged = ui.staged; store.set(SAVE_KEY, G); } };
+  const canGroup = () => G && !G.between && !G.over && !me().down;
+
+  const contract = () => CONTRACTS[G.round];
+  const isFinal = () => G.round === ROUNDS - 1;
+  const me = () => G.players[0];
+  const cur = () => G.players[G.current];
+  const topDiscard = () => G.discard[G.discard.length - 1] || null;
+  function log(msg) { G.log.unshift(msg); G.log.length = Math.min(G.log.length, 6); }
+
+  function newGame(nOpp) {
+    G = {
+      players: [{ name: 'You', ai: AUTO, hand: [], down: false, mays: MAYS, total: 0, scores: [] },
+        ...AI_NAMES.slice(0, nOpp).map(n => ({ name: n, ai: true, hand: [], down: false, mays: MAYS, total: 0, scores: [] }))],
+      round: 0, dealer: Math.floor(Math.random() * (nOpp + 1)), current: 0,
+      stock: [], discard: [], melds: [], phase: 'draw', log: [], turns: 0,
+      between: false, over: false, gen: Math.random()
+    };
+    startRound();
+  }
+  function startRound() {
+    const deck = []; let id = 0;
+    for (let d = 0; d < 2; d++) {
+      for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) deck.push({ id: id++, r, s });
+    }
+    shuffle(deck);
+    G.players.forEach(p => { p.hand = deck.splice(0, HAND_SIZE); p.down = false; p.mays = MAYS; });
+    G.discard = [deck.pop()]; G.stock = deck; G.melds = []; G.turns = 0;
+    G.current = (G.dealer + 1) % G.players.length;
+    G.between = false; G.gen = Math.random();
+    ui.sel.clear(); ui.staged = []; ui.justDrew = null;
+    log(`Round ${G.round + 1}: ${contractText(contract(), true)}. ${G.players[G.dealer].name === 'You' ? 'You' : G.players[G.dealer].name} dealt.`);
+    beginTurn();
+  }
+  function drawStock() {
+    if (!G.stock.length) {
+      if (G.discard.length <= 1) return null;
+      const top = G.discard.pop();
+      G.stock = shuffle(G.discard); G.discard = [top];
+      log('The stock ran out, so the discard pile was shuffled into a new stock.');
+    }
+    return G.stock.pop();
+  }
+  function placeMelds(p, groups) {
+    const idx = G.players.indexOf(p);
+    for (const g of groups) {
+      const type = meldType(g);
+      g.forEach(c => p.hand.splice(p.hand.findIndex(h => h.id === c.id), 1));
+      G.melds.push({ owner: idx, type, cards: type === 'run' ? arrangeRun(g) : sortSet(g) });
+    }
+    p.down = true;
+  }
+  function addToMeldCards(m, add) {
+    const all = [...m.cards, ...add];
+    m.cards = m.type === 'run' ? arrangeRun(all) : sortSet(all);
+  }
+
+  async function beginTurn() {
+    G.phase = 'draw';
+    G.turns++;
+    save();
+    if (G.turns > 500) { log('The round stalled, so it ends with no winner.'); return endRound(null); }
+    const p = cur();
+    if (p.ai) { ui.busy = true; render(); await aiTurn(p); }
+    else { ui.busy = false; ui.justDrew = null; render(); }
+  }
+  function nextTurn() { G.current = (G.current + 1) % G.players.length; beginTurn(); }
+
+  async function aiTurn(p) {
+    const gen = G.gen;
+    await wait(800); if (gen !== G.gen) return;
+    const top = topDiscard();
+    let taken = null;
+    if (top && aiWantsDiscard(p, top)) {
+      taken = G.discard.pop(); p.hand.push(taken);
+      log(`${p.name} took the ${cardName(taken)} from the discard pile.`);
+    } else {
+      const c = drawStock(); if (!c) return endRound(null);
+      p.hand.push(c);
+      log(`${p.name} drew from the stock.`);
+      render();
+      await resolveMayI(G.current); if (gen !== G.gen) return;
+    }
+    G.phase = 'play';
+    render(); await wait(700); if (gen !== G.gen) return;
+    aiMeld(p);
+    if (!p.hand.length) return endRound(p);
+    render(); await wait(600); if (gen !== G.gen) return;
+    doDiscard(p, aiChooseDiscard(p, taken && taken.id));
+  }
+
+  function doDiscard(p, card) {
+    p.hand.splice(p.hand.indexOf(card), 1);
+    G.discard.push(card);
+    log(`${p.name === 'You' ? 'You' : p.name} discarded the ${cardName(card)}.`);
+    if (!p.hand.length) return endRound(p);
+    nextTurn();
+  }
+
+  async function resolveMayI(curIdx) {
+    const top = topDiscard(); if (!top) return;
+    const n = G.players.length;
+    for (let k = 1; k < n; k++) {
+      const idx = (curIdx + k) % n, p = G.players[idx];
+      if (p.down || p.mays <= 0 || !G.stock.length) continue;
+      const gen = G.gen;
+      const wants = p.ai ? aiWantsMay(p, top) : await askMay(top, G.players[curIdx]);
+      if (!G || gen !== G.gen) return;
+      if (wants) {
+        p.hand.push(G.discard.pop());
+        const pen = drawStock(); if (pen) p.hand.push(pen);
+        p.mays--;
+        if (idx === 0) ui.justDrew = top.id;
+        log(`${p.name === 'You' ? 'You' : p.name} called “May I?” and took the ${cardName(top)} plus a penalty card.`);
+        render();
+        if (p.ai) await wait(900);
+        return;
+      }
+    }
+  }
+
+  function endRound(winner) {
+    G.gen = Math.random();
+    G.players.forEach(p => { const pts = handPoints(p.hand); p.total += pts; p.scores.push(pts); });
+    G.lastWinner = winner ? G.players.indexOf(winner) : -1;
+    G.between = true; ui.busy = true; ui.sel.clear(); ui.staged = [];
+    save(); render(); showRoundSummary();
+  }
+  function nextRound() {
+    hideOverlay();
+    if (G.round >= ROUNDS - 1) { G.over = true; save(); render(); showFinal(); return; }
+    G.round++;
+    G.dealer = (G.dealer + 1) % G.players.length;
+    startRound();
+  }
+
+  // ---------- human actions ----------
+  async function humanDraw(src) {
+    if (G.current !== 0 || G.phase !== 'draw' || ui.busy) return;
+    const p = me();
+    if (src === 'discard') {
+      const c = G.discard.pop(); if (!c) return;
+      p.hand.push(c); ui.justDrew = c.id;
+      log(`You took the ${cardName(c)} from the discard pile.`);
+    } else {
+      const c = drawStock(); if (!c) return endRound(null);
+      p.hand.push(c); ui.justDrew = c.id;
+      log(`You drew the ${cardName(c)} from the stock.`);
+      ui.busy = true; G.phase = 'play'; render();
+      await resolveMayI(0);
+      ui.busy = false;
+    }
+    G.phase = 'play'; render();
+  }
+  const canAct = () => G && !G.between && !G.over && G.current === 0 && G.phase === 'play' && !ui.busy;
+  const selCards = () => me().hand.filter(c => ui.sel.has(c.id));
+  function stageMeld() {
+    if (!canGroup()) return;
+    const cards = selCards();
+    const t = meldType(cards);
+    if (!t) return toast('Those cards don’t form a meld. A set is 3 or more of one rank. A run is 4 or more in a row of one suit. Red aces are wild, but each meld needs more natural cards than wilds.');
+    ui.staged.push(cards.map(c => c.id)); ui.sel.clear(); save(); render();
+  }
+  function unstage(i) { ui.staged.splice(i, 1); save(); render(); }
+  function addToGroup(i, ids) {
+    if (!canGroup() || !ui.staged[i]) return;
+    const p = me();
+    const cards = [...ui.staged[i], ...ids].map(id => p.hand.find(h => h.id === id));
+    if (cards.some(c => !c)) return;
+    const before = meldType(ui.staged[i].map(id => p.hand.find(h => h.id === id)));
+    if (meldType(cards) !== before) return toast(before === 'set' ? 'Only cards of the same rank (or a red ace) fit in that set.' : 'That doesn’t extend the run. Add the next card up or down in the same suit, or a red ace.');
+    ui.staged[i].push(...ids);
+    ids.forEach(id => ui.sel.delete(id));
+    save(); render();
+  }
+  function layDown() {
+    if (!canAct() || me().down) return;
+    const p = me(), c = contract();
+    const groups = ui.staged.map(g => g.map(id => p.hand.find(h => h.id === id)));
+    if (!contractMatches(groups, c)) return toast(`This round needs exactly ${contractText(c, true)}.`);
+    if (isFinal() && groups.flat().length !== p.hand.length) return toast('In the last round you go out by laying down every card at once, with no discard.');
+    placeMelds(p, groups);
+    ui.staged = []; ui.sel.clear();
+    log('You laid down your contract.');
+    if (!p.hand.length) return endRound(p);
+    render();
+  }
+  function playOnMeld(mi) {
+    if (!canAct() || !me().down || isFinal()) return;
+    const cards = selCards(); if (!cards.length) return;
+    const m = G.melds[mi];
+    if (!canAdd(m, cards)) return toast(m.type === 'set' ? 'Only cards of the same rank (or a red ace) fit on that set.' : 'Those cards don’t extend that run. Runs need the next card up or down in the same suit.');
+    addToMeldCards(m, cards);
+    cards.forEach(c => me().hand.splice(me().hand.indexOf(c), 1));
+    ui.sel.clear();
+    log(`You played ${cards.map(cardName).join(', ')} on ${m.owner === 0 ? 'your' : G.players[m.owner].name + '’s'} ${m.type}.`);
+    if (!me().hand.length) return endRound(me());
+    render();
+  }
+  function humanDiscard() {
+    if (!canAct()) return;
+    const cards = selCards();
+    if (cards.length !== 1) return toast('Select exactly one card to discard.');
+    ui.sel.clear();
+    doDiscard(me(), cards[0]);
+  }
+
+  // ---------- rendering ----------
+  function cardHTML(c, extra = '', tag = 'div') {
+    const red = c.s === 1 || c.s === 2;
+    return `<${tag} class="card ${red ? 'red' : ''} ${isWild(c) ? 'wild' : ''} ${extra}" data-id="${c.id}" aria-label="${esc(cardName(c))}">${isWild(c) ? '<span class="tag">WILD</span>' : ''}<span class="corner">${rankLabel(c.r)}<small>${SUITS[c.s]}</small></span><span class="pip">${SUITS[c.s]}</span></${tag}>`;
+  }
+  function sortedHand(h) {
+    const rv = c => (isWild(c) ? 99 : c.r === 1 ? 14 : c.r);
+    return [...h].sort(ui.sort === 'suit'
+      ? (a, b) => (isWild(a) - isWild(b)) || (a.s - b.s) || (rv(a) - rv(b))
+      : (a, b) => (rv(a) - rv(b)) || (a.s - b.s));
+  }
+
+  function render() {
+    const app = $('app');
+    if (!G || G.over && $('overlay').hidden) { if (!G) { app.innerHTML = ''; $('actions').hidden = true; } }
+    if (!G) return;
+    const c = contract(), p0 = me();
+    const leader = Math.min(...G.players.map(p => p.total));
+
+    const opps = G.players.slice(1).map((p, i) => {
+      const idx = i + 1, turn = G.current === idx && !G.between;
+      return `<div class="opp ${turn ? 'turn' : ''}">
+        <div class="opp-top"><span class="opp-name">${esc(p.name)}</span><span class="opp-score">${p.total}</span></div>
+        <div class="opp-meta"><span class="mini-back" aria-hidden="true"></span><span class="count" aria-label="${p.hand.length} cards">${p.hand.length}</span>
+          ${p.down ? '<span class="pill down">Down</span>' : `<span class="pill" title="May I calls left this round">May ${p.mays}</span>`}</div>
+      </div>`;
+    }).join('');
+
+    const top = topDiscard();
+    const myDraw = G.current === 0 && G.phase === 'draw' && !ui.busy && !G.between;
+    const piles = `<div class="piles">
+      <button class="pile ${myDraw ? 'live' : ''}" id="stockBtn" ${myDraw ? '' : 'disabled'} aria-label="Draw from the stock">
+        <div class="back">${G.stock.length}</div><span class="eyebrow">Stock</span></button>
+      <button class="pile ${myDraw && top ? 'live' : ''}" id="discardBtn" ${myDraw && top ? '' : 'disabled'} aria-label="Take the discard">
+        ${top ? cardHTML(top) : '<div class="empty-slot"></div>'}<span class="eyebrow">Discard</span></button>
+    </div>`;
+
+    const canTarget = canAct() && p0.down && !isFinal() && ui.sel.size > 0;
+    const byOwner = G.players.map((p, idx) => {
+      const ms = G.melds.map((m, mi) => ({ m, mi })).filter(x => x.m.owner === idx);
+      if (!ms.length) return '';
+      return `<div class="meld-row"><span class="meld-owner">${idx === 0 ? 'You' : esc(p.name)}</span>${ms.map(({ m, mi }) =>
+        `<div class="meld ${canTarget ? 'target' : ''}" data-meld="${mi}" ${canTarget ? `role="button" tabindex="0" aria-label="Play selected cards on this ${m.type}"` : ''}>${m.cards.map(x => cardHTML(x)).join('')}</div>`).join('')}</div>`;
+    }).join('');
+    const melds = `<div class="melds">${byOwner || '<p class="no-melds">No one is down yet. Laid-down melds show up here.</p>'}</div>`;
+
+    // status line
+    let status;
+    if (G.between) status = 'Round over.';
+    else if (G.current !== 0 || ui.busy) status = G.current === 0 ? 'Checking for “May I?” calls…' : `<b>${esc(cur().name)}</b> is playing…`;
+    else if (G.phase === 'draw') status = top ? `<b>Your turn.</b> Tap the stock or the ${cardName(top)}.` : '<b>Your turn.</b> Tap the stock to draw.';
+    else if (!p0.down) status = isFinal()
+      ? 'Lay down three runs using every card, or discard.'
+      : 'Group cards for your contract, then discard one.';
+    else status = isFinal() ? 'Discard one card.' : 'Drag or tap cards onto melds, then discard one.';
+
+    const staged = ui.staged.length ? `<div class="staged"><span class="staged-label">Your groups${p0.down ? '' : ' · drag cards on to add'}</span>${ui.staged.map((g, i) => {
+      const cards = g.map(id => p0.hand.find(h => h.id === id));
+      const t = meldType(cards);
+      const ordered = t === 'run' ? arrangeRun(cards) : sortSet(cards);
+      return `<div class="meld" data-group="${i}" title="${t}">${ordered.map(x => cardHTML(x)).join('')}<button class="x" data-unstage="${i}" aria-label="Return these cards to your hand">×</button></div>`;
+    }).join('')}</div>` : '';
+
+    const stagedIds = new Set(ui.staged.flat());
+    const hand = sortedHand(p0.hand).filter(x => !stagedIds.has(x.id))
+      .map(x => cardHTML(x, `${ui.sel.has(x.id) ? 'sel' : ''} ${ui.justDrew === x.id ? 'new' : ''}`, 'button')).join('');
+
+    app.innerHTML = `
+      <header class="bar">
+        <div class="contract"><span class="eyebrow">Round ${G.round + 1} of ${ROUNDS} · You ${p0.total} pts</span><b>${contractText(c, true)}</b></div>
+        <button class="btn small" id="moreBtn" aria-label="Menu">Menu</button>
+      </header>
+      <section class="opps" style="--n:${G.players.length - 1}" aria-label="Opponents">${opps}</section>
+      <section class="table" aria-label="Table">${piles}${melds}</section>
+      <section class="mine" aria-label="Your hand">
+        <div class="status"><p>${status}</p>
+          <div class="mine-meta">${p0.down ? '<span class="pill down">Down</span>' : `<span class="pill" title="May I calls left this round">May ${p0.mays}</span>`}</div></div>
+        ${staged}
+        <div class="hand" id="hand">${hand}</div>
+        <p class="log" aria-live="polite">${esc(G.log[0] || '')}</p>
+      </section>`;
+
+    // action bar
+    const act = canAct();
+    const n = ui.sel.size;
+    const stagedOk = contractMatches(ui.staged.map(g => g.map(id => p0.hand.find(h => h.id === id))), c);
+    $('actions').hidden = false;
+    $('actions').classList.toggle('asking', !!ui.may);
+    if (ui.may) {
+      const m = ui.may;
+      $('actionsInner').innerHTML = `<div class="may-bar" role="group" aria-label="May I?">
+        ${cardHTML(m.card)}
+        <div class="may-text"><b>May I?</b><span>${esc(m.drawer.name)} passed on the ${cardName(m.card)}. Take it plus a penalty card? (${p0.mays} call${p0.mays === 1 ? '' : 's'} left)</span></div>
+        <div class="may-btns"><button class="btn primary" id="mayYes">May I</button><button class="btn" id="mayNo">Pass</button></div>
+      </div>`;
+      return;
+    }
+    $('actionsInner').innerHTML = `
+      ${!p0.down ? `<button class="btn" id="meldBtn" ${canGroup() && n >= 3 ? '' : 'disabled'}>Group</button>
+      <button class="btn primary" id="layBtn" ${act && stagedOk ? '' : 'disabled'}>Lay down</button>` : ''}
+      <button class="btn primary" id="discardAct" ${act && n === 1 ? '' : 'disabled'}>Discard</button>
+      ${n ? '<button class="btn" id="clearBtn">Clear</button>' : `<button class="btn" id="sortBtn" aria-label="Sort hand by ${ui.sort === 'rank' ? 'suit' : 'rank'}">${ui.sort === 'rank' ? 'By suit' : 'By rank'}</button>`}`;
+    if (drag && drag.started) markDrag();
+  }
+
+  // ---------- overlays ----------
+  function showOverlay(html) { $('panel').innerHTML = html; $('overlay').hidden = false; const f = $('panel').querySelector('.btn.primary'); if (f) f.focus(); }
+  function hideOverlay() { $('overlay').hidden = true; $('panel').innerHTML = ''; }
+
+  function scoreTable() {
+    const ps = G.players;
+    const min = Math.min(...ps.map(p => p.total));
+    const rows = CONTRACTS.map((c, r) => `<tr><td>${r + 1}. ${contractText(c)}</td>${ps.map(p => `<td>${p.scores[r] != null ? p.scores[r] : '·'}</td>`).join('')}</tr>`).join('');
+    return `<div class="tbl-wrap"><table><thead><tr><th>Round</th>${ps.map(p => `<th>${esc(p.name)}</th>`).join('')}</tr></thead>
+      <tbody>${rows}<tr class="total"><td>Total</td>${ps.map(p => `<td>${p.total}</td>`).join('')}</tr></tbody></table></div>`;
+  }
+  function showRoundSummary() {
+    const w = G.lastWinner;
+    const title = w === -1 ? 'Round over' : w === 0 ? 'You went out!' : `${G.players[w].name} went out`;
+    const last = G.round >= ROUNDS - 1;
+    showOverlay(`<span class="eyebrow">Round ${G.round + 1} of ${ROUNDS}</span><h2>${esc(title)}</h2>
+      <p>Everyone else scores the cards left in their hand. Low score wins.</p>
+      ${scoreTable()}
+      <div class="row"><button class="btn primary" id="nextRoundBtn">${last ? 'See final results' : `Deal round ${G.round + 2}`}</button></div>`);
+    if (AUTO) setTimeout(nextRound, 0);
+  }
+  function showFinal() {
+    store.del(SAVE_KEY);
+    const min = Math.min(...G.players.map(p => p.total));
+    const winners = G.players.filter(p => p.total === min);
+    const youWon = winners.includes(me());
+    const title = youWon ? (winners.length > 1 ? 'You tied for the win' : 'You win!') : `${winners.map(p => p.name).join(' & ')} win${winners.length > 1 ? '' : 's'}`;
+    showOverlay(`<span class="eyebrow">Final results</span><h2>${esc(title)}</h2>
+      <p>${youWon ? `Lowest score after all seven contracts: ${min} points.` : `They finished with ${min} points. You finished with ${me().total}.`}</p>
+      ${scoreTable()}
+      <div class="row"><button class="btn primary" id="playAgainBtn">Play again</button></div>`);
+    if (AUTO) window.__MAYI_DONE = G.players.map(p => p.total);
+  }
+  function askMay(card, drawer) {
+    if (AUTO) return Promise.resolve(aiWantsMay(me(), card));
+    return new Promise(resolve => {
+      ui.may = { card, drawer };
+      ui.mayResolve = v => { ui.mayResolve = null; ui.may = null; render(); resolve(v); };
+      render();
+      const b = $('mayYes'); if (b) b.focus({ preventScroll: true });
+    });
+  }
+  function showRules() {
+    showOverlay(`<h2>How to play May I</h2>
+      <ol class="rules-list">
+        <li>Seven rounds, each with a <b>contract</b> you must lay down before you can play anything else. Everyone gets 11 cards from two decks, with no jokers.</li>
+        <li>A <b>set</b> is 3 or more cards of the same rank. A <b>run</b> is 4 or more cards in a row of the same suit. Aces go high or low. <b>Red aces are wild</b>, but every meld needs more natural cards than wilds.</li>
+        <li>On your turn, take the top discard or draw from the stock. Lay down your contract if you can, then discard one card.</li>
+        <li>Once you’re down, you can play cards onto anyone’s melds on later turns.</li>
+        <li><b>May I?</b> When a player draws from the stock instead of taking the discard, anyone who isn’t down can call “May I?” to take it, plus a penalty card from the stock. You get 3 calls per round.</li>
+        <li>Go out by getting rid of your last card. In the last round you must lay down all your cards at once, with no discard.</li>
+        <li>Everyone else scores what’s left in their hand: 2–9 are worth their face value, 10–K are 10, black aces are 15, red aces are 20. <b>Lowest total wins.</b></li>
+      </ol>
+      <div class="contracts">${CONTRACTS.map((c, i) => `<span>Round ${i + 1}</span><span>${contractText(c, true)}${i === ROUNDS - 1 ? ', no discard to go out' : ''}</span>`).join('')}</div>
+      <div class="row"><button class="btn primary" id="closeBtn">Got it</button></div>`);
+  }
+  function showStart() {
+    const saved = store.get(SAVE_KEY, null);
+    const canContinue = saved && saved.players && !saved.over;
+    showOverlay(`<h1>May <span>I</span></h1>
+      <p class="lead">The rummy game of seven contracts. Build sets and runs, snatch discards with a “May I?”, and finish with the lowest score.</p>
+      <div><span class="eyebrow">Opponents</span>
+      <div class="seg" style="margin-top:8px">${[1, 2, 3].map(n => `<button class="btn" data-opps="${n}" aria-pressed="${ui.opps === n}">${n}</button>`).join('')}</div></div>
+      <div class="row"><button class="btn primary" id="dealBtn">Deal</button>
+      ${canContinue ? `<button class="btn" id="continueBtn">Continue game (round ${saved.round + 1})</button>` : ''}
+      <button class="btn" id="rulesBtn2">Rules</button></div>`);
+  }
+
+  let toastT;
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3600); }
+
+  // ---------- drag and drop (pointer events, so it works with touch too) ----------
+  let drag = null, suppressClick = false;
+  const canDropOnTable = () => canAct() && me().down && !isFinal();
+  function markDrag() {
+    document.querySelectorAll('#hand .card').forEach(el => el.classList.toggle('drag-src', drag.ids.includes(+el.dataset.id)));
+    if (!me().down) document.querySelectorAll('[data-group]').forEach(el => el.classList.add('drop-ok'));
+    if (canDropOnTable()) document.querySelectorAll('[data-meld]').forEach(el => el.classList.add('drop-ok'));
+  }
+  function dropTarget(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (!el) return null;
+    const g = el.closest('[data-group].drop-ok'); if (g) return g;
+    return el.closest('[data-meld].drop-ok');
+  }
+  function endDrag() {
+    if (drag && drag.ghost) drag.ghost.remove();
+    document.body.classList.remove('dragging');
+    document.querySelectorAll('.drop-ok, .drop-hover, .drag-src').forEach(el => el.classList.remove('drop-ok', 'drop-hover', 'drag-src'));
+  }
+  document.addEventListener('pointerdown', e => {
+    const card = e.target.closest('#hand .card');
+    if (!card || !G || G.between || G.over || e.button > 0) return;
+    drag = { id: +card.dataset.id, x: e.clientX, y: e.clientY, pid: e.pointerId, started: false };
+  });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    if (!drag.started) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return;
+      drag.started = true;
+      drag.ids = ui.sel.has(drag.id) ? [...ui.sel] : [drag.id];
+      const hand = me().hand;
+      drag.ghost = document.createElement('div');
+      drag.ghost.className = 'drag-ghost';
+      drag.ghost.innerHTML = drag.ids.map(id => cardHTML(hand.find(h => h.id === id))).join('');
+      document.body.appendChild(drag.ghost);
+      document.body.classList.add('dragging');
+      markDrag();
+    }
+    e.preventDefault();
+    drag.ghost.style.transform = `translate(${e.clientX - 28}px, ${e.clientY - 40}px) rotate(-4deg)`;
+    document.querySelectorAll('.drop-hover').forEach(el => el.classList.remove('drop-hover'));
+    const t = dropTarget(e.clientX, e.clientY);
+    if (t) t.classList.add('drop-hover');
+  }, { passive: false });
+  document.addEventListener('pointerup', e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const d = drag;
+    if (!d.started) { drag = null; return; }
+    const t = dropTarget(e.clientX, e.clientY);
+    endDrag(); drag = null;
+    suppressClick = true; setTimeout(() => suppressClick = false, 0);
+    if (!t) return render();
+    if (t.dataset.group != null) return addToGroup(+t.dataset.group, d.ids);
+    ui.sel = new Set(d.ids);
+    playOnMeld(+t.dataset.meld);
+    render();
+  });
+  document.addEventListener('pointercancel', () => { if (drag && drag.started) { endDrag(); render(); } drag = null; });
+
+  // ---------- events ----------
+  document.addEventListener('click', e => {
+    if (suppressClick) return;
+    const t = e.target.closest('button, [data-meld]');
+    if (!t) return;
+    const id = t.id;
+    if (t.dataset.opps) { ui.opps = +t.dataset.opps; store.set(PREF_KEY, { sort: ui.sort, opps: ui.opps }); showStart(); return; }
+    if (id === 'dealBtn') { hideOverlay(); newGame(ui.opps); return; }
+    if (id === 'continueBtn') { G = store.get(SAVE_KEY, null); hideOverlay(); resume(); return; }
+    if (id === 'rulesBtn' || id === 'rulesBtn2') { ui.returnToStart = id === 'rulesBtn2'; showRules(); return; }
+    if (id === 'closeBtn') { if (ui.returnToStart) { ui.returnToStart = false; showStart(); } else if (G && G.between) showRoundSummary(); else hideOverlay(); return; }
+    if (id === 'moreBtn') { showOverlay(`<h2>Menu</h2><div class="stack"><button class="btn" id="scoresBtn">Scores</button><button class="btn" id="rulesBtn">Rules</button><button class="btn" id="menuBtn">New game</button><button class="btn primary" id="closeBtn">Back to game</button></div>`); return; }
+    if (id === 'scoresBtn') { showOverlay(`<h2>Scores</h2>${scoreTable()}<div class="row"><button class="btn primary" id="closeBtn">Close</button></div>`); return; }
+    if (id === 'menuBtn') { showOverlay(`<h2>Start a new game?</h2><p>Your current game will be lost.</p><div class="row"><button class="btn primary" id="confirmNew">Start over</button><button class="btn" id="closeBtn">Keep playing</button></div>`); return; }
+    if (id === 'confirmNew' || id === 'playAgainBtn') { if (G) G.gen = Math.random(); store.del(SAVE_KEY); G = null; render(); if (ui.mayResolve) ui.mayResolve(false); showStart(); return; }
+    if (id === 'nextRoundBtn') { nextRound(); return; }
+    if (id === 'mayYes' && ui.mayResolve) { ui.mayResolve(true); return; }
+    if (id === 'mayNo' && ui.mayResolve) { ui.mayResolve(false); return; }
+    if (!G) return;
+    if (id === 'stockBtn') return humanDraw('stock');
+    if (id === 'discardBtn') return humanDraw('discard');
+    if (id === 'meldBtn') return stageMeld();
+    if (id === 'layBtn') return layDown();
+    if (id === 'discardAct') return humanDiscard();
+    if (id === 'clearBtn') { ui.sel.clear(); render(); return; }
+    if (id === 'sortBtn') { ui.sort = ui.sort === 'rank' ? 'suit' : 'rank'; store.set(PREF_KEY, { sort: ui.sort, opps: ui.opps }); render(); return; }
+    if (t.dataset.unstage != null) return unstage(+t.dataset.unstage);
+    if (t.dataset.meld != null) return playOnMeld(+t.dataset.meld);
+    if (t.classList.contains('card') && t.closest('#hand')) {
+      if (G.between || G.over) return;
+      const cid = +t.dataset.id;
+      ui.sel.has(cid) ? ui.sel.delete(cid) : ui.sel.add(cid);
+      render();
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.meld != null) { e.preventDefault(); playOnMeld(+e.target.dataset.meld); }
+  });
+
+  function resume() {
+    if (!G) return showStart();
+    G.gen = Math.random();
+    ui.sel.clear(); ui.justDrew = null;
+    ui.staged = (G.staged || []).filter(g => g.every(id => me().hand.some(h => h.id === id)));
+    if (G.over) { render(); return showFinal(); }
+    if (G.between) { render(); return showRoundSummary(); }
+    G.turns = Math.max(0, G.turns - 1);
+    beginTurn();
+  }
+
+  if (AUTO) { newGame(3); }
+  else {
+    const saved = store.get(SAVE_KEY, null);
+    if (saved && saved.players && !saved.over) { G = saved; resume(); }
+    else showStart();
+  }
+  window.__mayiDebug = { get G() { return G; }, findContract, arrangeRun, validSet };
+})();
+</script>
