@@ -16,7 +16,7 @@ rest = body[title_end:]
 style_end = rest.index('</style>') + len('</style>')
 head_rest, body_rest = rest[:style_end], rest[style_end:]
 
-VERSION = '3'
+VERSION = '4'
 head = f"""<!doctype html>
 <html lang="en">
 <head>

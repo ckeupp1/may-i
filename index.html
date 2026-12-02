@@ -470,8 +470,8 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
   function aiWantsDiscard(p, card) {
     const c = contract();
     if (isWild(card)) return true;
-    if (p.down) return !isFinal() && G.melds.some(m => canAdd(m, [card]));
-    if (!findContract(p.hand, c, isFinal()) && findContract([...p.hand, card], c, false)) return true;
+    if (p.down) return G.melds.some(m => canAdd(m, [card]));
+    if (!findContract(p.hand, c, false) && findContract([...p.hand, card], c, false)) return true;
     return usefulness(card, p.hand, c) >= threshold(contract());
   }
   function aiWantsMay(p, card) {
@@ -498,13 +498,13 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
   function aiMeld(p) {
     const c = contract();
     if (!p.down) {
-      const sol = findContract(p.hand, c, isFinal());
-      if (sol && (!isFinal() || sol.flat().length === p.hand.length)) {
+      const sol = findContract(p.hand, c, false);
+      if (sol) {
         placeMelds(p, sol);
         log(`${p.name} laid down ${contractText(c)}.`);
       }
     }
-    if (p.down && !isFinal()) {
+    if (p.down) {
       let played = 0, changed = true;
       while (changed && p.hand.length) {
         changed = false;
@@ -738,7 +738,6 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
     const pick = pickContract(groups, c);
     if (!pick) return toast(`You need complete groups for ${contractText(c, true)}. Groups marked ✓ are complete.`);
     const chosen = pick.map(i => groups[i]);
-    if (isFinal() && chosen.flat().length !== p.hand.length) return toast('In the last round you go out by laying down every card at once, with no discard.');
     placeMelds(p, chosen);
     ui.staged = []; ui.sel.clear();
     log('You laid down your contract.');
@@ -746,7 +745,7 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
     render();
   }
   function playOnMeld(mi) {
-    if (!canAct() || !me().down || isFinal()) return;
+    if (!canAct() || !me().down) return;
     const cards = selCards(); if (!cards.length) return;
     const m = G.melds[mi];
     if (!canAdd(m, cards)) return toast(m.type === 'set' ? 'Only cards of the same rank (or a red ace) fit on that set.' : 'Those cards don’t extend that run. Runs need the next card up or down in the same suit.');
@@ -803,7 +802,7 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
         ${top ? cardHTML(top) : '<div class="empty-slot"></div>'}<span class="eyebrow">Discard</span></button>
     </div>`;
 
-    const canTarget = canAct() && p0.down && !isFinal() && ui.sel.size > 0;
+    const canTarget = canAct() && p0.down && ui.sel.size > 0;
     const byOwner = G.players.map((p, idx) => {
       const ms = G.melds.map((m, mi) => ({ m, mi })).filter(x => x.m.owner === idx);
       if (!ms.length) return '';
@@ -824,10 +823,9 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
     else if (!p0.down) {
       step = 2;
       status = ready ? 'Your contract is ready. Tap <b>Lay down</b>, then discard.'
-        : isFinal() ? 'Lay down three runs using every card, or discard one.'
         : `Group cards toward ${contractText(c, true)}, then discard one.`;
     }
-    else { step = 3; status = isFinal() ? 'Select one card and tap <b>Discard</b>.' : 'Play cards onto melds on the table, then discard one.'; }
+    else { step = 3; status = 'Play cards onto melds on the table, then discard one.'; }
     const steps = myTurn && step ? `<ol class="steps" aria-label="Your turn">${['Draw', 'Lay down', 'Discard'].map((t, i) => `<li class="${i + 1 === step ? 'now' : i + 1 < step ? 'done' : ''}">${i + 1} ${t}</li>`).join('')}</ol>` : '';
 
     const staged = ui.staged.length ? `<div class="staged"><span class="staged-label">Your groups · tap a card to take it out</span>${ui.staged.map((g, i) => {
@@ -929,10 +927,10 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
         <li>On your turn, take the top discard or draw from the stock. Lay down your contract if you can, then discard one card.</li>
         <li>Once you’re down, you can play cards onto anyone’s melds on later turns.</li>
         <li><b>May I?</b> When a player draws from the stock instead of taking the discard, anyone who isn’t down can call “May I?” to take it, plus a penalty card from the stock. You get 3 calls per round.</li>
-        <li>Go out by getting rid of your last card. In the last round you must lay down all your cards at once, with no discard.</li>
+        <li>Go out by getting rid of your last card, either by discarding it or by playing it onto the table. That works the same in every round, including the last.</li>
         <li>Everyone else scores what’s left in their hand: 2–9 are worth their face value, 10–K are 10, black aces are 15, red aces are 20. <b>Lowest total wins.</b></li>
       </ol>
-      <div class="contracts">${CONTRACTS.map((c, i) => `<span>Round ${i + 1}</span><span>${contractText(c, true)}${i === ROUNDS - 1 ? ', no discard to go out' : ''}</span>`).join('')}</div>
+      <div class="contracts">${CONTRACTS.map((c, i) => `<span>Round ${i + 1}</span><span>${contractText(c, true)}</span>`).join('')}</div>
       <div class="row"><button class="btn primary" id="closeBtn">Got it</button></div>`);
   }
   function showStart() {
@@ -952,7 +950,7 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
 
   // ---------- drag and drop (pointer events, so it works with touch too) ----------
   let drag = null, suppressClick = false;
-  const canDropOnTable = () => canAct() && me().down && !isFinal();
+  const canDropOnTable = () => canAct() && me().down;
   function markDrag() {
     document.querySelectorAll('#hand .card').forEach(el => el.classList.toggle('drag-src', drag.ids.includes(+el.dataset.id)));
     if (!me().down) document.querySelectorAll('[data-group]').forEach(el => el.classList.add('drop-ok'));
