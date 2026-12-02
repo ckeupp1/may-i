@@ -16,7 +16,7 @@ rest = body[title_end:]
 style_end = rest.index('</style>') + len('</style>')
 head_rest, body_rest = rest[:style_end], rest[style_end:]
 
-VERSION = '1'
+VERSION = '2'
 head = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -26,7 +26,7 @@ head = f"""<!doctype html>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="May I">
+<meta name="apple-mobile-web-app-title" content="May I?">
 <meta name="theme-color" content="#153a30">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -51,7 +51,7 @@ if ('serviceWorker' in navigator) {
 (OUT / 'index.html').write_text(head + body_rest + tail)
 
 (OUT / 'manifest.webmanifest').write_text(json.dumps({
-    'name': 'May I', 'short_name': 'May I',
+    'name': 'May I?', 'short_name': 'May I?',
     'description': 'The seven-contract rummy card game.',
     'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait',
     'background_color': '#153a30', 'theme_color': '#153a30',

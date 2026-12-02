@@ -1,4 +1,4 @@
-<title>May I</title>
+<title>May I?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
@@ -160,19 +160,42 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
-.actions-inner { max-width: 760px; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; align-items: center; }
-.actions-inner .btn { padding-inline: 6px; white-space: nowrap; }
+.actions-inner { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+.act-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; align-items: center; }
+.act-row .btn { padding-inline: 6px; white-space: nowrap; }
+.btn.ready { animation: glow 1.4s ease-in-out infinite; }
+.may-big {
+  position: relative; overflow: hidden; width: 100%; height: 52px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border-radius: 14px; border: 2px solid rgba(227,185,95,.3);
+  background: rgba(13,38,32,.6); color: var(--muted);
+}
+.may-big b { font-family: var(--display); font-weight: 800; font-size: 20px; line-height: 1.05; letter-spacing: .01em; position: relative; }
+.may-big span { font-size: 12.5px; position: relative; }
+.may-big[aria-disabled="true"] { cursor: default; flex-direction: row; gap: 10px; }
+.may-big[aria-disabled="true"] b { font-size: 17px; }
+.may-big.lit { background: var(--brass); color: var(--rail); border-color: #fff3cf; animation: glow 1s ease-in-out infinite; }
+.may-big.lit span { color: #3d2f0e; }
+.may-big.called { background: #fff3cf; }
+.may-timer { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: rgba(13,38,32,.16); transform-origin: left; animation-name: drain; animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(227,185,95,.0); } 50% { box-shadow: 0 0 0 4px rgba(227,185,95,.35), 0 0 22px rgba(227,185,95,.55); } }
+.turn-flag { position: absolute; top: -9px; left: 9px; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; background: var(--brass); color: var(--rail); padding: 2px 7px; border-radius: 99px; }
+.opp { position: relative; }
+.opp.turn { background: rgba(227,185,95,.16); animation: glow 1.6s ease-in-out infinite; }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.steps li { flex: 1; text-align: center; font-size: 11.5px; font-weight: 600; padding: 3px 4px; border-radius: 8px; color: var(--muted); background: rgba(13,38,32,.5); border: 1.5px solid transparent; white-space: nowrap; }
+.steps li.now { background: var(--brass); color: var(--rail); }
+.steps li.done { color: var(--text); border-color: rgba(227,185,95,.35); }
+.status.mine-turn p { color: var(--text); }
+.grp { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.grp-tag { font-size: 11px; font-weight: 600; color: var(--muted); padding-left: 4px; }
+.grp-tag.ok { color: var(--brass); }
+.staged .meld.done { border-color: var(--brass); }
+.staged .meld .card { cursor: pointer; }
 @media (max-width: 360px) { .actions-inner .btn { font-size: 13.5px; } .opp-meta .pill { font-size: 9.5px; } }
 @media (max-height: 700px) { .wrap { gap: 7px; } .table { min-height: 80px; } .hand { padding-top: 10px; } }
-.actions.asking { border-top: 2px solid var(--brass); background: rgba(21,58,48,.97); box-shadow: 0 -8px 30px rgba(0,0,0,.45); }
-.actions.asking .actions-inner { display: block; }
-.may-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
-.may-bar .card { --cw: 40px; --ch: 56px; }
-.may-bar .may-text { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; line-height: 1.35; }
-.may-bar .may-text b { font-family: var(--display); font-size: 18px; color: var(--brass); }
-.may-bar .may-text span { color: var(--muted); font-size: 13px; }
-.may-bar .may-btns { display: flex; gap: 8px; width: 100%; }
-.may-bar .may-btns .btn { flex: 1; }
+
 
 .overlay {
   position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; overflow-y: auto;
@@ -215,7 +238,7 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
   background: var(--ivory); color: var(--card-ink); font-weight: 500; line-height: 1.4;
   padding: 10px 14px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.4);
 }
-@media (prefers-reduced-motion: reduce) { .hand .card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .hand .card { transition: none; } .may-big.lit, .opp.turn, .btn.ready { animation: none; } }
 </style>
 
 <div class="wrap" id="app"></div>
@@ -240,6 +263,7 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
   const ROUNDS = CONTRACTS.length;
   const HAND_SIZE = 11, MAYS = 3;
   const AI_NAMES = ['Rosa', 'Dev', 'Miles'];
+  const MAY_WINDOW = 2800; // ms you get to call "May I?" while an opponent decides
   const SAVE_KEY = 'mayi-save-v2', PREF_KEY = 'mayi-prefs-v1';
 
   const isWild = c => c.r === 1 && (c.s === 1 || c.s === 2); // red aces are wild
@@ -293,6 +317,45 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
   function canAdd(meld, add) {
     const all = [...meld.cards, ...add];
     return meld.type === 'set' ? validSet(all) : !!arrangeRun(all);
+  }
+  // A group in your hand that could grow into a set (same rank) or a run (same suit).
+  function groupKind(cards) {
+    if (cards.length < 2) return null;
+    const nat = cards.filter(c => !isWild(c));
+    if (nat.length <= 1) return 'any';
+    if (nat.every(c => c.r === nat[0].r)) return 'set';
+    if (nat.some(c => c.s !== nat[0].s)) return null;
+    for (const hi of [false, true]) {
+      const rs = nat.map(c => (c.r === 1 && hi ? 14 : c.r)).sort((a, b) => a - b);
+      if (rs.every((v, i) => !i || v !== rs[i - 1]) && rs[rs.length - 1] - rs[0] <= 12) return 'run';
+    }
+    return null;
+  }
+  // What a group still needs, for its label.
+  function groupNeed(cards) {
+    const t = meldType(cards);
+    if (t) return { done: true, label: t === 'set' ? 'Set ✓' : 'Run ✓' };
+    const k = groupKind(cards);
+    const nat = cards.filter(c => !isWild(c)), w = cards.length - nat.length;
+    if (w > nat.length) return { done: false, label: 'Too many wilds' };
+    if (k === 'set') return { done: false, label: `Set · need ${3 - cards.length}` };
+    if (k === 'run') {
+      let gaps = 99;
+      for (const hi of [false, true]) {
+        const rs = nat.map(c => (c.r === 1 && hi ? 14 : c.r));
+        gaps = Math.min(gaps, Math.max(...rs) - Math.min(...rs) + 1 - nat.length);
+      }
+      const need = Math.max(4 - cards.length, gaps - w);
+      return { done: false, label: need > 0 ? `Run · need ${need}` : 'Run · fill the gap' };
+    }
+    return { done: false, label: 'Need more' };
+  }
+  // Pick complete groups that satisfy the contract, or null.
+  function pickContract(groups, c) {
+    const sets = [], runs = [];
+    groups.forEach((g, i) => { const t = meldType(g); if (t === 'set') sets.push(i); else if (t === 'run') runs.push(i); });
+    if (sets.length < c.sets || runs.length < c.runs) return null;
+    return [...sets.slice(0, c.sets), ...runs.slice(0, c.runs)];
   }
   function contractMatches(groups, c) {
     let s = 0, r = 0;
@@ -469,7 +532,7 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
     }
     shuffle(deck);
     G.players.forEach(p => { p.hand = deck.splice(0, HAND_SIZE); p.down = false; p.mays = MAYS; });
-    G.discard = [deck.pop()]; G.stock = deck; G.melds = []; G.turns = 0;
+    G.discard = [deck.pop()]; G.stock = deck; G.melds = []; G.turns = 0; G.discardBy = -1;
     G.current = (G.dealer + 1) % G.players.length;
     G.between = false; G.gen = Math.random();
     ui.sel.clear(); ui.staged = []; ui.justDrew = null;
@@ -510,64 +573,85 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
   }
   function nextTurn() { G.current = (G.current + 1) % G.players.length; beginTurn(); }
 
+  const mayEligible = () => !me().ai && !me().down && me().mays > 0 && G.stock.length > 0 && !!topDiscard() && G.discardBy !== 0;
   async function aiTurn(p) {
     const gen = G.gen;
-    await wait(800); if (gen !== G.gen) return;
     const top = topDiscard();
+    // While this player decides, you can tap the May I? button.
+    if (mayEligible()) {
+      ui.mayWindow = { start: performance.now(), ms: MAY_WINDOW };
+      ui.mayCalled = false;
+      render();
+      await wait(MAY_WINDOW);
+    } else await wait(1300);
+    if (gen !== G.gen) return;
+    const called = !!ui.mayCalled;
+    ui.mayWindow = null; ui.mayCalled = false;
     let taken = null;
     if (top && aiWantsDiscard(p, top)) {
       taken = G.discard.pop(); p.hand.push(taken);
       log(`${p.name} took the ${cardName(taken)} from the discard pile.`);
+      if (called) toast(`${p.name} took the ${cardName(taken)} first, so your May I? didn’t count. You keep your call.`);
     } else {
       const c = drawStock(); if (!c) return endRound(null);
       p.hand.push(c);
       log(`${p.name} drew from the stock.`);
-      render();
-      await resolveMayI(G.current); if (gen !== G.gen) return;
+      if (called && G.stock.length) { grantMay(0, top); render(); await wait(900); }
+      else { render(); await resolveMayI(G.current); }
+      if (gen !== G.gen) return;
     }
     G.phase = 'play';
-    render(); await wait(700); if (gen !== G.gen) return;
+    render(); await wait(1000); if (gen !== G.gen) return;
     aiMeld(p);
     if (!p.hand.length) return endRound(p);
-    render(); await wait(600); if (gen !== G.gen) return;
+    render(); await wait(900); if (gen !== G.gen) return;
     doDiscard(p, aiChooseDiscard(p, taken && taken.id));
   }
 
   function doDiscard(p, card) {
     p.hand.splice(p.hand.indexOf(card), 1);
     G.discard.push(card);
+    G.discardBy = G.players.indexOf(p);
     log(`${p.name === 'You' ? 'You' : p.name} discarded the ${cardName(card)}.`);
     if (!p.hand.length) return endRound(p);
     nextTurn();
   }
 
+  function grantMay(idx, card) {
+    const p = G.players[idx];
+    p.hand.push(G.discard.pop());
+    const pen = drawStock(); if (pen) p.hand.push(pen);
+    p.mays--;
+    if (idx === 0) { ui.justDrew = card.id; toast(`May I? You got the ${cardName(card)} plus a penalty card.`); }
+    log(`${idx === 0 ? 'You' : p.name} called “May I?” and took the ${cardName(card)} plus a penalty card.`);
+  }
+  // Computer players (and you, in test mode) may call after someone draws from the stock.
   async function resolveMayI(curIdx) {
     const top = topDiscard(); if (!top) return;
     const n = G.players.length;
     for (let k = 1; k < n; k++) {
       const idx = (curIdx + k) % n, p = G.players[idx];
-      if (p.down || p.mays <= 0 || !G.stock.length) continue;
-      const gen = G.gen;
-      const wants = p.ai ? aiWantsMay(p, top) : await askMay(top, G.players[curIdx]);
-      if (!G || gen !== G.gen) return;
-      if (wants) {
-        p.hand.push(G.discard.pop());
-        const pen = drawStock(); if (pen) p.hand.push(pen);
-        p.mays--;
-        if (idx === 0) ui.justDrew = top.id;
-        log(`${p.name === 'You' ? 'You' : p.name} called “May I?” and took the ${cardName(top)} plus a penalty card.`);
+      if (!p.ai || p.down || p.mays <= 0 || !G.stock.length) continue;
+      if (idx === G.discardBy) continue;
+      if (aiWantsMay(p, top)) {
+        grantMay(idx, top);
         render();
-        if (p.ai) await wait(900);
+        await wait(1200);
         return;
       }
     }
+  }
+  function callMay() {
+    if (!ui.mayWindow || !mayEligible()) return;
+    ui.mayCalled = !ui.mayCalled;
+    render();
   }
 
   function endRound(winner) {
     G.gen = Math.random();
     G.players.forEach(p => { const pts = handPoints(p.hand); p.total += pts; p.scores.push(pts); });
     G.lastWinner = winner ? G.players.indexOf(winner) : -1;
-    G.between = true; ui.busy = true; ui.sel.clear(); ui.staged = [];
+    G.between = true; ui.busy = true; ui.sel.clear(); ui.staged = []; ui.mayWindow = null; ui.mayCalled = false;
     save(); render(); showRoundSummary();
   }
   function nextRound() {
@@ -601,18 +685,24 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
   function stageMeld() {
     if (!canGroup()) return;
     const cards = selCards();
-    const t = meldType(cards);
-    if (!t) return toast('Those cards don’t form a meld. A set is 3 or more of one rank. A run is 4 or more in a row of one suit. Red aces are wild, but each meld needs more natural cards than wilds.');
+    if (cards.length < 2) return toast('Select at least 2 cards to start a group.');
+    if (!groupKind(cards)) return toast('A group has to be heading toward a set (same rank) or a run (same suit, in order). Red aces fit anywhere.');
     ui.staged.push(cards.map(c => c.id)); ui.sel.clear(); save(); render();
   }
   function unstage(i) { ui.staged.splice(i, 1); save(); render(); }
+  function ungroupCard(i, id) {
+    const g = ui.staged[i]; if (!g) return;
+    ui.staged[i] = g.filter(x => x !== id);
+    if (ui.staged[i].length < 2) ui.staged.splice(i, 1);
+    save(); render();
+  }
   function addToGroup(i, ids) {
     if (!canGroup() || !ui.staged[i]) return;
     const p = me();
     const cards = [...ui.staged[i], ...ids].map(id => p.hand.find(h => h.id === id));
     if (cards.some(c => !c)) return;
-    const before = meldType(ui.staged[i].map(id => p.hand.find(h => h.id === id)));
-    if (meldType(cards) !== before) return toast(before === 'set' ? 'Only cards of the same rank (or a red ace) fit in that set.' : 'That doesn’t extend the run. Add the next card up or down in the same suit, or a red ace.');
+    const before = groupKind(ui.staged[i].map(id => p.hand.find(h => h.id === id)));
+    if (!groupKind(cards)) return toast(before === 'set' ? 'Only cards of the same rank (or a red ace) fit in that group.' : before === 'run' ? 'Only cards of the same suit that fit in the run (or a red ace) go in that group.' : 'That card doesn’t fit with this group.');
     ui.staged[i].push(...ids);
     ids.forEach(id => ui.sel.delete(id));
     save(); render();
@@ -621,9 +711,11 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
     if (!canAct() || me().down) return;
     const p = me(), c = contract();
     const groups = ui.staged.map(g => g.map(id => p.hand.find(h => h.id === id)));
-    if (!contractMatches(groups, c)) return toast(`This round needs exactly ${contractText(c, true)}.`);
-    if (isFinal() && groups.flat().length !== p.hand.length) return toast('In the last round you go out by laying down every card at once, with no discard.');
-    placeMelds(p, groups);
+    const pick = pickContract(groups, c);
+    if (!pick) return toast(`You need complete groups for ${contractText(c, true)}. Groups marked ✓ are complete.`);
+    const chosen = pick.map(i => groups[i]);
+    if (isFinal() && chosen.flat().length !== p.hand.length) return toast('In the last round you go out by laying down every card at once, with no discard.');
+    placeMelds(p, chosen);
     ui.staged = []; ui.sel.clear();
     log('You laid down your contract.');
     if (!p.hand.length) return endRound(p);
@@ -671,6 +763,7 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
     const opps = G.players.slice(1).map((p, i) => {
       const idx = i + 1, turn = G.current === idx && !G.between;
       return `<div class="opp ${turn ? 'turn' : ''}">
+        ${turn ? '<span class="turn-flag">Their turn</span>' : ''}
         <div class="opp-top"><span class="opp-name">${esc(p.name)}</span><span class="opp-score">${p.total}</span></div>
         <div class="opp-meta"><span class="mini-back" aria-hidden="true"></span><span class="count" aria-label="${p.hand.length} cards">${p.hand.length}</span>
           ${p.down ? '<span class="pill down">Down</span>' : `<span class="pill" title="May I calls left this round">May ${p.mays}</span>`}</div>
@@ -696,20 +789,29 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
     const melds = `<div class="melds">${byOwner || '<p class="no-melds">No one is down yet. Laid-down melds show up here.</p>'}</div>`;
 
     // status line
-    let status;
+    const groupsNow = ui.staged.map(g => g.map(id => p0.hand.find(h => h.id === id)));
+    const ready = !p0.down && !!pickContract(groupsNow, c);
+    const myTurn = G.current === 0 && !G.between;
+    let status, step = 0;
     if (G.between) status = 'Round over.';
-    else if (G.current !== 0 || ui.busy) status = G.current === 0 ? 'Checking for “May I?” calls…' : `<b>${esc(cur().name)}</b> is playing…`;
-    else if (G.phase === 'draw') status = top ? `<b>Your turn.</b> Tap the stock or the ${cardName(top)}.` : '<b>Your turn.</b> Tap the stock to draw.';
-    else if (!p0.down) status = isFinal()
-      ? 'Lay down three runs using every card, or discard.'
-      : 'Group cards for your contract, then discard one.';
-    else status = isFinal() ? 'Discard one card.' : 'Drag or tap cards onto melds, then discard one.';
+    else if (!myTurn) status = `<b>${esc(cur().name)}’s turn.</b> ` + (ui.mayWindow && mayEligible() ? `Want the ${cardName(top)}? Tap <b>May I?</b> now.` : 'Watch the discard pile.');
+    else if (ui.busy) status = 'Checking whether anyone calls “May I?”…';
+    else if (G.phase === 'draw') { step = 1; status = top ? `Tap the <b>stock</b> to draw, or take the <b>${cardName(top)}</b> from the discard pile.` : 'Tap the <b>stock</b> to draw a card.'; }
+    else if (!p0.down) {
+      step = 2;
+      status = ready ? 'Your contract is ready. Tap <b>Lay down</b>, then discard.'
+        : isFinal() ? 'Lay down three runs using every card, or discard one.'
+        : `Group cards toward ${contractText(c, true)}, then discard one.`;
+    }
+    else { step = 3; status = isFinal() ? 'Select one card and tap <b>Discard</b>.' : 'Play cards onto melds on the table, then discard one.'; }
+    const steps = myTurn && step ? `<ol class="steps" aria-label="Your turn">${['Draw', 'Lay down', 'Discard'].map((t, i) => `<li class="${i + 1 === step ? 'now' : i + 1 < step ? 'done' : ''}">${i + 1} ${t}</li>`).join('')}</ol>` : '';
 
-    const staged = ui.staged.length ? `<div class="staged"><span class="staged-label">Your groups${p0.down ? '' : ' · drag cards on to add'}</span>${ui.staged.map((g, i) => {
+    const staged = ui.staged.length ? `<div class="staged"><span class="staged-label">Your groups · tap a card to take it out</span>${ui.staged.map((g, i) => {
       const cards = g.map(id => p0.hand.find(h => h.id === id));
-      const t = meldType(cards);
-      const ordered = t === 'run' ? arrangeRun(cards) : sortSet(cards);
-      return `<div class="meld" data-group="${i}" title="${t}">${ordered.map(x => cardHTML(x)).join('')}<button class="x" data-unstage="${i}" aria-label="Return these cards to your hand">×</button></div>`;
+      const need = groupNeed(cards);
+      const ordered = meldType(cards) === 'run' ? arrangeRun(cards) : groupKind(cards) === 'run'
+        ? [...cards].sort((a, b) => (isWild(a) - isWild(b)) || (a.r - b.r)) : sortSet(cards);
+      return `<div class="grp"><div class="meld ${need.done ? 'done' : ''}" data-group="${i}">${ordered.map(x => cardHTML(x, '', 'button').replace('<button ', `<button data-gcard="${x.id}" data-gi="${i}" `)).join('')}<button class="x" data-unstage="${i}" aria-label="Break up this group">×</button></div><span class="grp-tag ${need.done ? 'ok' : ''}">${need.label}</span></div>`;
     }).join('')}</div>` : '';
 
     const stagedIds = new Set(ui.staged.flat());
@@ -724,7 +826,8 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
       <section class="opps" style="--n:${G.players.length - 1}" aria-label="Opponents">${opps}</section>
       <section class="table" aria-label="Table">${piles}${melds}</section>
       <section class="mine" aria-label="Your hand">
-        <div class="status"><p>${status}</p>
+        ${steps}
+        <div class="status ${myTurn ? 'mine-turn' : ''}"><p>${status}</p>
           <div class="mine-meta">${p0.down ? '<span class="pill down">Down</span>' : `<span class="pill" title="May I calls left this round">May ${p0.mays}</span>`}</div></div>
         ${staged}
         <div class="hand" id="hand">${hand}</div>
@@ -734,23 +837,30 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
     // action bar
     const act = canAct();
     const n = ui.sel.size;
-    const stagedOk = contractMatches(ui.staged.map(g => g.map(id => p0.hand.find(h => h.id === id))), c);
     $('actions').hidden = false;
-    $('actions').classList.toggle('asking', !!ui.may);
-    if (ui.may) {
-      const m = ui.may;
-      $('actionsInner').innerHTML = `<div class="may-bar" role="group" aria-label="May I?">
-        ${cardHTML(m.card)}
-        <div class="may-text"><b>May I?</b><span>${esc(m.drawer.name)} passed on the ${cardName(m.card)}. Take it plus a penalty card? (${p0.mays} call${p0.mays === 1 ? '' : 's'} left)</span></div>
-        <div class="may-btns"><button class="btn primary" id="mayYes">May I</button><button class="btn" id="mayNo">Pass</button></div>
-      </div>`;
-      return;
+    // Big May I? button: lit while an opponent is deciding and you're allowed to call.
+    const mayOpen = !!ui.mayWindow && !G.between && G.current !== 0 && mayEligible();
+    let mayLabel, maySub;
+    if (mayOpen && ui.mayCalled) { mayLabel = 'Called!'; maySub = `Waiting on ${esc(cur().name)} · tap to cancel`; }
+    else if (mayOpen) { mayLabel = 'May I?'; maySub = `Take the ${cardName(top)} + 1 penalty card · ${p0.mays} left`; }
+    else {
+      mayLabel = 'May I?';
+      maySub = p0.down ? 'You’re down, so no more calls' : p0.mays <= 0 ? 'No calls left this round'
+        : G.current === 0 ? 'Not on your own turn' : G.discardBy === 0 ? 'Not on your own discard' : 'Lights up while others decide';
+    }
+    let timer = '';
+    if (mayOpen) {
+      const el = Math.min(ui.mayWindow.ms, performance.now() - ui.mayWindow.start);
+      timer = `<i class="may-timer" style="animation-duration:${ui.mayWindow.ms}ms;animation-delay:-${Math.round(el)}ms"></i>`;
     }
     $('actionsInner').innerHTML = `
-      ${!p0.down ? `<button class="btn" id="meldBtn" ${canGroup() && n >= 3 ? '' : 'disabled'}>Group</button>
-      <button class="btn primary" id="layBtn" ${act && stagedOk ? '' : 'disabled'}>Lay down</button>` : ''}
+      <button class="may-big ${mayOpen ? 'lit' : ''} ${mayOpen && ui.mayCalled ? 'called' : ''}" id="mayBtn" ${mayOpen ? '' : 'aria-disabled="true"'}>${timer}<b>${mayLabel}</b><span>${maySub}</span></button>
+      <div class="act-row">
+      ${!p0.down ? `<button class="btn" id="meldBtn" ${canGroup() && n >= 2 ? '' : 'disabled'}>Group</button>
+      <button class="btn primary ${act && ready ? 'ready' : ''}" id="layBtn" ${act && ready ? '' : 'disabled'}>Lay down</button>` : ''}
       <button class="btn primary" id="discardAct" ${act && n === 1 ? '' : 'disabled'}>Discard</button>
-      ${n ? '<button class="btn" id="clearBtn">Clear</button>' : `<button class="btn" id="sortBtn" aria-label="Sort hand by ${ui.sort === 'rank' ? 'suit' : 'rank'}">${ui.sort === 'rank' ? 'By suit' : 'By rank'}</button>`}`;
+      ${n ? '<button class="btn" id="clearBtn">Clear</button>' : `<button class="btn" id="sortBtn" aria-label="Sort hand by ${ui.sort === 'rank' ? 'suit' : 'rank'}">${ui.sort === 'rank' ? 'By suit' : 'By rank'}</button>`}
+      </div>`;
     if (drag && drag.started) markDrag();
   }
 
@@ -787,17 +897,8 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
       <div class="row"><button class="btn primary" id="playAgainBtn">Play again</button></div>`);
     if (AUTO) window.__MAYI_DONE = G.players.map(p => p.total);
   }
-  function askMay(card, drawer) {
-    if (AUTO) return Promise.resolve(aiWantsMay(me(), card));
-    return new Promise(resolve => {
-      ui.may = { card, drawer };
-      ui.mayResolve = v => { ui.mayResolve = null; ui.may = null; render(); resolve(v); };
-      render();
-      const b = $('mayYes'); if (b) b.focus({ preventScroll: true });
-    });
-  }
   function showRules() {
-    showOverlay(`<h2>How to play May I</h2>
+    showOverlay(`<h2>How to play May I?</h2>
       <ol class="rules-list">
         <li>Seven rounds, each with a <b>contract</b> you must lay down before you can play anything else. Everyone gets 11 cards from two decks, with no jokers.</li>
         <li>A <b>set</b> is 3 or more cards of the same rank. A <b>run</b> is 4 or more cards in a row of the same suit. Aces go high or low. <b>Red aces are wild</b>, but every meld needs more natural cards than wilds.</li>
@@ -813,7 +914,7 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
   function showStart() {
     const saved = store.get(SAVE_KEY, null);
     const canContinue = saved && saved.players && !saved.over;
-    showOverlay(`<h1>May <span>I</span></h1>
+    showOverlay(`<h1>May <span>I?</span></h1>
       <p class="lead">The rummy game of seven contracts. Build sets and runs, snatch discards with a “May I?”, and finish with the lowest score.</p>
       <div><span class="eyebrow">Opponents</span>
       <div class="seg" style="margin-top:8px">${[1, 2, 3].map(n => `<button class="btn" data-opps="${n}" aria-pressed="${ui.opps === n}">${n}</button>`).join('')}</div></div>
@@ -898,10 +999,10 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
     if (id === 'moreBtn') { showOverlay(`<h2>Menu</h2><div class="stack"><button class="btn" id="scoresBtn">Scores</button><button class="btn" id="rulesBtn">Rules</button><button class="btn" id="menuBtn">New game</button><button class="btn primary" id="closeBtn">Back to game</button></div>`); return; }
     if (id === 'scoresBtn') { showOverlay(`<h2>Scores</h2>${scoreTable()}<div class="row"><button class="btn primary" id="closeBtn">Close</button></div>`); return; }
     if (id === 'menuBtn') { showOverlay(`<h2>Start a new game?</h2><p>Your current game will be lost.</p><div class="row"><button class="btn primary" id="confirmNew">Start over</button><button class="btn" id="closeBtn">Keep playing</button></div>`); return; }
-    if (id === 'confirmNew' || id === 'playAgainBtn') { if (G) G.gen = Math.random(); store.del(SAVE_KEY); G = null; render(); if (ui.mayResolve) ui.mayResolve(false); showStart(); return; }
+    if (id === 'confirmNew' || id === 'playAgainBtn') { if (G) G.gen = Math.random(); store.del(SAVE_KEY); G = null; ui.mayWindow = null; render(); showStart(); return; }
     if (id === 'nextRoundBtn') { nextRound(); return; }
-    if (id === 'mayYes' && ui.mayResolve) { ui.mayResolve(true); return; }
-    if (id === 'mayNo' && ui.mayResolve) { ui.mayResolve(false); return; }
+    if (id === 'mayBtn') return callMay();
+    if (t.dataset.gcard != null) return ungroupCard(+t.dataset.gi, +t.dataset.gcard);
     if (!G) return;
     if (id === 'stockBtn') return humanDraw('stock');
     if (id === 'discardBtn') return humanDraw('discard');

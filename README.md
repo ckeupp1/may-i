@@ -1,4 +1,4 @@
-# May I
+# May I?
 
 The seven-contract rummy card game, as an installable iPhone web app. You play against one to three computer opponents.
 
