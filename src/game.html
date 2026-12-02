@@ -262,7 +262,10 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
   ];
   const ROUNDS = CONTRACTS.length;
   const HAND_SIZE = 11, MAYS = 3;
-  const AI_NAMES = ['Rosa', 'Dev', 'Miles'];
+  // Opponents get fresh names every game.
+  const AI_NAMES = ['Rosa', 'Dev', 'Miles', 'June', 'Hank', 'Priya', 'Otis', 'Mabel', 'Luis', 'Greta', 'Walt', 'Nadia',
+    'Gus', 'Ivy', 'Ray', 'Dot', 'Theo', 'Lena', 'Abe', 'Fern', 'Sal', 'Bea', 'Cy', 'Opal', 'Moe', 'Nell', 'Arlo', 'Vera',
+    'Earl', 'Iris', 'Leon', 'Pearl', 'Ike', 'Faye', 'Rudy', 'Hazel', 'Joel', 'Tess', 'Omar', 'Gwen'];
   const MAY_WINDOW = 2800; // ms you get to call "May I?" while an opponent decides
   const SAVE_KEY = 'mayi-save-v2', PREF_KEY = 'mayi-prefs-v1';
 
@@ -518,7 +521,7 @@ tr.total td { font-weight: 700; border-bottom: 0; color: var(--brass); }
   function newGame(nOpp) {
     G = {
       players: [{ name: 'You', ai: AUTO, hand: [], down: false, mays: MAYS, total: 0, scores: [] },
-        ...AI_NAMES.slice(0, nOpp).map(n => ({ name: n, ai: true, hand: [], down: false, mays: MAYS, total: 0, scores: [] }))],
+        ...shuffle(AI_NAMES.slice()).slice(0, nOpp).map(n => ({ name: n, ai: true, hand: [], down: false, mays: MAYS, total: 0, scores: [] }))],
       round: 0, dealer: Math.floor(Math.random() * (nOpp + 1)), current: 0,
       stock: [], discard: [], melds: [], phase: 'draw', log: [], turns: 0,
       between: false, over: false, gen: Math.random()
